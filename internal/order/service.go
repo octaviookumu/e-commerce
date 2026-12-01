@@ -33,9 +33,16 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 		return Order{}, ErrCustomerRequired
 	}
 
+	if len(req.Items) == 0 {
+		return Order{}, ErrNoItems
+	}
+
+	items := []OrderItem{}
+	newID := uuid.New().String()
+
 	// make sure the order has items/products that we actually have
 	for _, item := range req.Items {
-		_, err := s.productRepo.ByID(ctx, item.ProductID)
+		p, err := s.productRepo.ByID(ctx, item.ProductID)
 		if err != nil {
 			if errors.Is(err, product.ErrNotFound) {
 				// product does not exist
@@ -43,13 +50,22 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 			}
 			return Order{}, err
 		}
+
+		items = append(items, OrderItem{
+			ID:        uuid.New().String(),
+			OrderID:   newID,
+			ProductID: p.ID,
+			Price:     p.Price,
+			Quantity:  item.Quantity,
+			CreatedAt: time.Now().UTC(),
+		})
 	}
 
-	newID := uuid.New().String()
 	order := Order{
 		ID:         newID,
 		CustomerID: req.CustomerID,
 		Status:     string(StatusPending),
+		Items:      items,
 		CreatedAt:  time.Now().UTC(),
 	}
 
