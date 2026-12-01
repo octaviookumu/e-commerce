@@ -16,4 +16,5 @@ type Product struct {
 
 var (
 	ErrNotFound = errors.New("product not found")
+	ErrOutOfStock = errors.New("not enough stock")
 )

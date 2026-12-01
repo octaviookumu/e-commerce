@@ -6,6 +6,7 @@ type Repository interface {
 	Create(context.Context, Product) error
 	ByID(context.Context, string) (Product, error)
 	List(context.Context) ([]Product, error)
+	TakeStock(context.Context, map[string]int) error
 }
 
 type Service struct {

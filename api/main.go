@@ -21,20 +21,25 @@ func main() {
 	userService := user.NewService(userRepo)
 	userHandler := user.NewHandler(userService)
 
-	orderRepo := order.NewMemoryRepository()
-	orderService := order.NewService(orderRepo)
-	orderHandler := order.NewHandler(orderService)
-
 	productRepo := product.NewMemoryRepository()
 	productService := product.NewService(productRepo)
 	productHandler := product.NewHandler(productService)
+
+	orderRepo := order.NewMemoryRepository()
+	orderService := order.NewService(orderRepo, productRepo)
+	orderHandler := order.NewHandler(orderService)
 
 	mux := http.NewServeMux()
 	userHandler.Register(mux) // register our handlers into global mux
 	orderHandler.Register(mux)
 	productHandler.Register(mux)
 
+	// seed initial state
 	if err := product.Seed(ctx, productRepo); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := user.Seed(ctx, userRepo); err != nil {
 		log.Fatal(err)
 	}
 

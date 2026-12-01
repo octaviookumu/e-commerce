@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"sync"
 )
@@ -45,4 +46,33 @@ func (r *MemoryRepository) List(_ context.Context) ([]Product, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
+}
+
+func (r *MemoryRepository) TakeStock(_ context.Context, quantities map[string]int) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	// loop over quantities
+	for id, quantity := range quantities {
+		// check if product exists (ErrNotFound) - we're validating it in the service layer, but this can be called elsewhere
+		p, ok := r.products[id]
+		if !ok {
+			return ErrNotFound
+		}
+
+		// check quantity vs stored stock (ErrOutOfStock)
+		if p.Stock < quantity {
+			return fmt.Errorf("%w: %s (%d left)", ErrOutOfStock, p.Name, p.Stock)
+		}
+	}
+
+	// finally, when request is correct, update the stock of all items in a loop
+	for id, quantity := range quantities {
+		p := r.products[id] // get it. gives a pointer to the stored product
+		p.Stock -= quantity // decrease stock
+
+		r.products[id] = p
+	}
+
+	return nil
 }
