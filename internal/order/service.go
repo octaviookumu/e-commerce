@@ -38,10 +38,14 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 	}
 
 	items := []OrderItem{}
+	quantities := map[string]int{}
 	newID := uuid.New().String()
 
 	// make sure the order has items/products that we actually have
 	for _, item := range req.Items {
+		if item.Quantity < 1 {
+			return Order{}, fmt.Errorf("%w: product %s", ErrInvalidQuantity, item.ProductID)
+		}
 		p, err := s.productRepo.ByID(ctx, item.ProductID)
 		if err != nil {
 			if errors.Is(err, product.ErrNotFound) {
@@ -59,6 +63,14 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 			Quantity:  item.Quantity,
 			CreatedAt: time.Now().UTC(),
 		})
+
+		quantities[p.ID] += item.Quantity
+	}
+
+	// reserve stock before creating an order
+	// fail as early as possible and notify the item out of stock
+	if err := s.productRepo.TakeStock(ctx, quantities); err != nil {
+		return Order{}, err
 	}
 
 	order := Order{

@@ -9,7 +9,8 @@ var (
 	ErrCustomerRequired = errors.New("customer is required")
 	ErrNotFound         = errors.New("order not found")
 	ErrProductNotFound  = errors.New("product not found")
-	ErrNoItems					= errors.New("no order items")
+	ErrNoItems          = errors.New("no order items")
+	ErrInvalidQuantity  = errors.New("invalid quantity")
 )
 
 type Status string
@@ -18,11 +19,11 @@ const StatusPending Status = "pending"
 
 // entity - private to application
 type Order struct {
-	ID         string    `json:"id"`
-	Status     string    `json:"status"`
+	ID         string      `json:"id"`
+	Status     string      `json:"status"`
 	Items      []OrderItem `json:"items"`
-	CustomerID string    `json:"customer_id"`
-	CreatedAt  time.Time `json:"created_at"`
+	CustomerID string      `json:"customer_id"`
+	CreatedAt  time.Time   `json:"created_at"`
 }
 
 // entity (stored)
