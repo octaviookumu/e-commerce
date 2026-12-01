@@ -8,6 +8,7 @@ import (
 var (
 	ErrCustomerRequired = errors.New("customer is required")
 	ErrNotFound         = errors.New("order not found")
+	ErrProductNotFound  = errors.New("product not found")
 )
 
 type Status string
@@ -21,8 +22,6 @@ type Order struct {
 	CustomerID string    `json:"customer_id"`
 	CreatedAt  time.Time `json:"created_at"`
 }
-
-
 
 // public
 type OrderItemInput struct {

@@ -2,9 +2,12 @@ package order
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/octaviookumu/myproject/internal/product"
 )
 
 type Repository interface {
@@ -13,17 +16,33 @@ type Repository interface {
 }
 
 type Service struct {
-	repo Repository
+	repo        Repository
+	productRepo product.Repository
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(repo Repository, productRepo product.Repository) *Service {
+	return &Service{
+		repo:        repo,
+		productRepo: productRepo,
+	}
 }
 
 // service methods
 func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order, error) {
 	if req.CustomerID == "" {
 		return Order{}, ErrCustomerRequired
+	}
+
+	// make sure the order has items/products that we actually have
+	for _, item := range req.Items {
+		_, err := s.productRepo.ByID(ctx, item.ProductID)
+		if err != nil {
+			if errors.Is(err, product.ErrNotFound) {
+				// product does not exist
+				return Order{}, fmt.Errorf("%w: %s", ErrProductNotFound, item.ProductID)
+			}
+			return Order{}, err
+		}
 	}
 
 	newID := uuid.New().String()
