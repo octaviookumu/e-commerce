@@ -34,7 +34,12 @@ func main() {
 	orderHandler.Register(mux)
 	productHandler.Register(mux)
 
+	// seed initial state
 	if err := product.Seed(ctx, productRepo); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := user.Seed(ctx, userRepo); err != nil {
 		log.Fatal(err)
 	}
 
